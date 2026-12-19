@@ -96,6 +96,11 @@ select, input[type="number"], input[type="date"], input[type="search"] {
 .cat > summary::-webkit-details-marker { display: none; }
 .cat > summary em { font-style: normal; font-weight: 600; color: var(--accent); font-size: 0.85rem; }
 .cat ul { list-style: none; margin: 0; padding: 0; }
+.catnote {
+  margin: 0 14px 12px; padding: 10px 12px; border-radius: 10px;
+  background: var(--accent-2); border-left: 4px solid var(--warn);
+  font-size: 0.82rem; line-height: 1.4;
+}
 
 .item { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 12px 14px; border-top: 1px solid var(--line); align-items: start; }
 .item.done .name { text-decoration: line-through; color: var(--muted); }

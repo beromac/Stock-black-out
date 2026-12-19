@@ -116,6 +116,7 @@ function renderList() {
     const open = q ? true : !view.closed[cat];
     out.push(`<details class="cat" data-cat="${esc(cat)}" ${open ? "open" : ""}>
       <summary><span>${esc(cat)}</span><em>${done}/${all.length}</em></summary>
+      ${CAT_NOTES[cat] ? `<p class="catnote">${esc(CAT_NOTES[cat])}</p>` : ""}
       <ul>${rows.map(rowHtml).join("")}</ul></details>`);
   }
   document.getElementById("list").innerHTML = out.join("") || `<p class="empty">Aucun article à afficher.</p>`;
@@ -175,7 +176,8 @@ document.addEventListener("click", (e) => {
       renderAll();
     }
   } else if (act === "csv") {
-    exportCsv();
+    if (isNative()) shareList();
+    else exportCsv();
   } else if (act === "print") {
     window.print();
   } else if (act === "toggleDone") {
@@ -242,8 +244,38 @@ function exportCsv() {
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+// Dans l'application Android (APK), le téléchargement et l'impression ne fonctionnent pas : on partage la liste en texte.
+function isNative() {
+  return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+}
+
+function shareList() {
+  const lines = [`Stock blackout : ${S.adults} adulte(s), ${S.children} enfant(s), ${S.dogs} chien(s), ${S.days} jours`, ""];
+  for (const cat of CATS) {
+    const rows = visibleItems().filter((x) => x.it.cat === cat);
+    if (!rows.length) continue;
+    lines.push(cat.toUpperCase());
+    for (const x of rows) {
+      const s = S.items[x.it.id] || {};
+      lines.push(`${s.checked ? "[x]" : "[ ]"} ${x.it.name} : ${nf.format(x.q)} ${x.it.unit}${s.expiry ? " (péremption " + s.expiry + ")" : ""}`);
+    }
+    lines.push("");
+  }
+  const share = window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  if (share) share.share({ title: "Stock blackout", text: lines.join("\n"), dialogTitle: "Partager la liste" }).catch(() => {});
+  else alert("Le partage n'est pas disponible sur cet appareil.");
+}
+
+if (isNative()) {
+  const csvBtn = document.querySelector('[data-act="csv"]');
+  const printBtn = document.querySelector('[data-act="print"]');
+  if (csvBtn) csvBtn.textContent = "Partager la liste";
+  if (printBtn) printBtn.hidden = true;
+}
+
 renderAll();
 
-if ("serviceWorker" in navigator) {
+// Hors APK, le service worker permet d'utiliser l'application sans connexion.
+if ("serviceWorker" in navigator && !isNative()) {
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }

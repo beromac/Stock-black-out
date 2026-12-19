@@ -26,6 +26,8 @@ function rawQty(it, st) {
       return it.base * st.dogs;
     case "dogOnce":
       return st.dogs > 0 ? it.base : 0;
+    case "kidOnce":
+      return st.children > 0 ? it.base : 0;
     default:
       return 0;
   }

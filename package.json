@@ -1,0 +1,12 @@
+{
+  "name": "stock-blackout",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Liste de stock de survie en cas de blackout (adultes, enfants, chiens)",
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/share": "^6.0.3"
+  }
+}
