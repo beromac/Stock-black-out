@@ -13,8 +13,11 @@
 </head>
 <body>
   <header class="top">
-    <h1>Stock blackout</h1>
-    <p>Vivres et matériel pour tenir sans électricité</p>
+    <div>
+      <h1>Stock blackout</h1>
+      <p>Vivres et matériel pour tenir sans électricité</p>
+    </div>
+    <button type="button" class="sos" data-act="sos" aria-label="Aller aux numéros d'urgence">Urgences</button>
   </header>
 
   <main>
@@ -24,6 +27,13 @@
     </section>
 
     <section class="card summary" id="summary" aria-label="Résumé"></section>
+
+    <section class="card" id="alerts" aria-label="Alertes de péremption"></section>
+
+    <details class="cat urgences" id="urgences">
+      <summary><span>Numéros d'urgence et radio</span><em>112 · 15 · 18 · 17</em></summary>
+      <div id="urgences-body"></div>
+    </details>
 
     <section class="tools" aria-label="Outils">
       <input id="search" type="search" placeholder="Rechercher un article" aria-label="Rechercher un article" autocomplete="off">

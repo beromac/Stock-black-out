@@ -40,8 +40,13 @@ body {
   color: #fff;
   padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
 }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .top h1 { margin: 0; font-size: 1.35rem; }
 .top p { margin: 2px 0 0; opacity: 0.85; font-size: 0.9rem; }
+.sos {
+  flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 99px;
+  background: #b91c1c; color: #fff; font: inherit; font-weight: 700; cursor: pointer;
+}
 
 main { max-width: 720px; margin: 0 auto; padding: 12px 12px 40px; }
 
@@ -116,6 +121,49 @@ select, input[type="number"], input[type="date"], input[type="search"] {
 .qty span { display: block; font-size: 0.78rem; color: var(--muted); }
 .qty small { display: block; margin-top: 4px; font-size: 0.78rem; color: var(--muted); }
 
+/* Alertes de péremption */
+.alertrow, label.inline { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 0.9rem; margin-bottom: 8px; }
+.alertrow select { width: auto; }
+label.inline { margin: 10px 0 8px; }
+label.inline input { width: 22px; height: 22px; accent-color: var(--accent); }
+.hint { color: var(--muted); font-size: 0.82rem; margin: 6px 0; }
+.okline { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-2); font-size: 0.9rem; }
+.warnline { margin: 6px 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-2); border-left: 4px solid var(--warn); font-weight: 600; font-size: 0.9rem; }
+.alertlist { list-style: none; margin: 8px 0 0; padding: 0; }
+.alertlist li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-top: 1px solid var(--line); border-left: 4px solid var(--warn); font-size: 0.9rem; }
+.alertlist li.late { border-left-color: var(--bad); }
+.alertlist li.late em { color: var(--bad); }
+.alertlist li.soon em { color: var(--warn); }
+.alertlist em { font-style: normal; font-size: 0.8rem; }
+
+/* Numéros d'urgence, radio, contacts */
+#urgences-body { padding: 0 14px 14px; }
+#urgences-body h3 { margin: 16px 0 6px; font-size: 0.95rem; }
+.nums, .contacts { list-style: none; margin: 0; padding: 0; }
+.num { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.num b { display: block; }
+.num small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+.call {
+  display: block; text-align: center; padding: 10px 6px; border-radius: 12px;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 1.05rem; text-decoration: none; white-space: nowrap;
+}
+.call.off { background: var(--line); color: var(--muted); }
+.call.small { font-size: 0.85rem; padding: 10px 12px; }
+.dept { display: grid; gap: 3px; margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+.dept input { max-width: 120px; }
+.info { padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: var(--accent-2); }
+.info p { margin: 4px 0 0; font-size: 0.85rem; }
+.radios { display: grid; gap: 8px; }
+.radios label { display: grid; gap: 3px; font-size: 0.85rem; }
+.radio-other { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.contact { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 8px; }
+.contact input { min-width: 0; }
+.del { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--bad); font-size: 1.2rem; cursor: pointer; }
+@media (max-width: 420px) {
+  .contact { grid-template-columns: 1fr 1fr; }
+  .contact .call, .contact .del { width: 100%; border-radius: 12px; }
+}
+
 .exp-soon { border-color: var(--warn) !important; color: var(--warn); }
 .exp-late { border-color: var(--bad) !important; color: var(--bad); }
 
@@ -137,7 +185,9 @@ select, input[type="number"], input[type="date"], input[type="search"] {
 }
 
 @media print {
-  .top, .household, .tools, .actions, .foot { display: none; }
+  .top, .household, .tools, .actions, .foot, .sos, .del, .urgences .chip { display: none; }
+  .call { background: none !important; color: #000 !important; text-align: left; padding: 0; }
+  .contact input, .radios input { border: 0; border-bottom: 1px solid #999; border-radius: 0; }
   .cat { break-inside: avoid; border: 1px solid #999; }
   .cat:not([open]) ul { display: block; }
   .fields input { border: 0; padding: 0; }

@@ -1,5 +1,5 @@
 // Service worker : permet d'utiliser l'application hors connexion (indispensable en cas de blackout).
-const CACHE = "stock-blackout-v2";
+const CACHE = "stock-blackout-v3";
 const FILES = [
   "./",
   "index.html",

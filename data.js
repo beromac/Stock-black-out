@@ -184,4 +184,58 @@ const ITEMS = RAW.map((r, i) => ({
   DOG_RAW.map((d, i) => ({ id: "d" + i, k: d.k, cat: d.cat, name: d.name, unit: d.unit, base: d.base, mode: d.mode, rates: d.rates, price: d.price, note: d.note || "", cf: undefined }))
 );
 
-if (typeof module !== "undefined") module.exports = { CATS, ITEMS, CAT_NOTES };
+// Numéros d'urgence en France (vérifiés sur service-public.gouv.fr et le site d'EDF, décembre 2026).
+const EMERGENCY = [
+  {
+    group: "Urgences vitales (gratuites, 24 h/24)",
+    items: [
+      { n: "112", tel: "112", label: "Numéro d'urgence européen", note: "Fonctionne depuis un fixe ou un mobile et vous oriente vers le bon service. Pendant une panne, il peut être indisponible dans les zones couvertes par peu d'antennes mobiles." },
+      { n: "15", tel: "15", label: "SAMU, urgences médicales", note: "Malaise, blessure grave. Si une personne ne respire pas ou est inconsciente, appelez le 15." },
+      { n: "18", tel: "18", label: "Pompiers", note: "Incendie, accident, personne en danger, inondation." },
+      { n: "17", tel: "17", label: "Police secours, gendarmerie", note: "Accident, trouble à l'ordre public, délit en cours." },
+      { n: "114", sms: "114", label: "Urgences par SMS (sourds et malentendants)", note: "Aussi pour les personnes sourdes-aveugles ou aphasiques. Indiquez votre nom, votre adresse précise et la raison de l'appel." },
+    ],
+  },
+  {
+    group: "Panne et sécurité du logement",
+    items: [
+      { n: "0 800 47 33 33", tel: "0800473333", label: "Urgence gaz (GRDF), 24 h/24", note: "Odeur de gaz : aérez, pas de flamme ni d'interrupteur, sortez et appelez de l'extérieur." },
+      { special: "enedis", label: "Panne d'électricité (Enedis), 24 h/24", note: "Au prix d'un appel local. Vérifiez d'abord votre disjoncteur et si vos voisins sont aussi sans courant. Plus d'infos sur enedis.fr." },
+    ],
+  },
+  {
+    group: "Autres numéros utiles",
+    items: [
+      { n: "196", tel: "196", label: "Secours en mer (CROSS), depuis la côte", note: "Gratuit. Depuis la côte, le 112 fonctionne aussi." },
+      { n: "119", tel: "119", label: "Enfance en danger", note: "Enfant ou adolescent victime de violences, ou inquiétude pour un enfant. Gratuit, confidentiel, 24 h/24." },
+      { n: "3114", tel: "3114", label: "Prévention du suicide", note: "Gratuit, 24 h/24, pour une personne en détresse ou inquiète pour un proche." },
+      { n: "39 19", tel: "3919", label: "Violences faites aux femmes", note: "Gratuit, anonyme, 24 h/24. Ce n'est pas un numéro d'urgence : en danger immédiat, appelez le 17 ou le 112." },
+      { n: "—", label: "Intoxication, empoisonnement", note: "Appelez le centre antipoison de votre région (notez son numéro dans vos contacts ci-dessous). Si la personne ne respire pas ou est inconsciente, appelez le 15." },
+    ],
+  },
+];
+
+// Alertes officielles (sources : service-public.gouv.fr, interieur.gouv.fr, info.gouv.fr).
+const ALERT_INFO = [
+  {
+    t: "Sirène (signal national d'alerte)",
+    d: "Un son montant et descendant répété 3 fois, avec 5 secondes d'intervalle, signale un danger. Mettez-vous à l'abri dans un bâtiment, restez loin des fenêtres, n'allumez pas de flamme, n'utilisez pas l'ascenseur, n'allez pas chercher vos enfants à l'école et n'appelez les secours que pour une urgence vitale. Écoutez les radios de Radio France (par exemple France Inter, franceinfo et ICI). Un son continu de 30 secondes annonce la fin de l'alerte.",
+  },
+  {
+    t: "FR-Alert",
+    d: "Alerte reçue directement sur le téléphone, sans application ni inscription. Lisez tout le message et suivez les consignes. Un téléphone éteint ou en mode avion ne la reçoit pas.",
+  },
+  {
+    t: "Coupures d'électricité annoncées",
+    d: "L'application Ecowatt et le site monecowatt.fr permettent de savoir si votre adresse est concernée par une coupure.",
+  },
+];
+
+// Les fréquences varient d'une ville à l'autre : l'utilisateur les note lui-même dans l'application.
+const RADIOS = [
+  { k: "inter", name: "France Inter" },
+  { k: "info", name: "franceinfo" },
+  { k: "ici", name: "ICI, radio locale (ex-France Bleu)" },
+];
+
+if (typeof module !== "undefined") module.exports = { CATS, ITEMS, CAT_NOTES, EMERGENCY, ALERT_INFO, RADIOS };

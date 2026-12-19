@@ -1,17 +1,25 @@
 "use strict";
 
 const KEY = "stock-survie-v1";
-const DEFAULTS = { adults: 5, children: 0, dogs: 0, dogSize: "M", days: 30, cf: 0.6 };
+const DEFAULTS = { adults: 5, children: 0, dogs: 0, dogSize: "M", days: 30, cf: 0.6, alertDays: 30, notif: true, dept: "" };
 
 let S = load();
 const view = { search: "", hideDone: false, closed: {} };
+
+function defaultContacts() {
+  return ["Médecin traitant", "Pharmacie", "Vétérinaire", "Proche à prévenir", "Voisin", "Mairie", "Centre antipoison de ma région"].map((label) => ({ label, number: "" }));
+}
 
 function load() {
   let saved = null;
   try {
     saved = JSON.parse(localStorage.getItem(KEY));
   } catch (e) {}
-  return Object.assign({}, DEFAULTS, saved || {}, { items: (saved && saved.items) || {} });
+  return Object.assign({}, DEFAULTS, saved || {}, {
+    items: (saved && saved.items) || {},
+    radios: (saved && saved.radios) || {},
+    contacts: (saved && saved.contacts) || defaultContacts(),
+  });
 }
 
 function save() {
@@ -91,11 +99,10 @@ function renderSummary() {
 }
 
 function expiryClass(date) {
-  if (!date) return "";
-  const d = new Date(date + "T00:00:00");
-  const days = (d - new Date()) / 86400000;
-  if (days < 0) return "exp-late";
-  if (days < 60) return "exp-soon";
+  const n = daysLeft(date);
+  if (n === null) return "";
+  if (n < 0) return "exp-late";
+  if (n <= S.alertDays) return "exp-soon";
   return "";
 }
 
@@ -148,6 +155,7 @@ function rowHtml(x) {
 function renderAll() {
   renderHousehold();
   renderSummary();
+  renderAlerts();
   renderList();
 }
 
@@ -180,6 +188,26 @@ document.addEventListener("click", (e) => {
     else exportCsv();
   } else if (act === "print") {
     window.print();
+  } else if (act === "sos") {
+    const d = document.getElementById("urgences");
+    d.open = true;
+    d.scrollIntoView({ behavior: "smooth", block: "start" });
+  } else if (act === "testNotif") {
+    testNotification();
+  } else if (act === "addContact") {
+    S.contacts.push({ label: "", number: "" });
+    save();
+    renderUrgences();
+    const last = document.querySelector(`[data-act="contact"][data-i="${S.contacts.length - 1}"][data-f="label"]`);
+    if (last) last.focus();
+  } else if (act === "delContact") {
+    const i = parseInt(b.dataset.i, 10);
+    const c = S.contacts[i];
+    if (c && (!c.number || confirm(`Supprimer le contact « ${c.label || c.number} » ?`))) {
+      S.contacts.splice(i, 1);
+      save();
+      renderUrgences();
+    }
   } else if (act === "toggleDone") {
     view.hideDone = !view.hideDone;
     b.setAttribute("aria-pressed", view.hideDone);
@@ -199,6 +227,44 @@ document.addEventListener("change", (e) => {
     renderAll();
     return;
   }
+  if (act === "alertDays") {
+    S.alertDays = parseInt(el.value, 10) || 30;
+    save();
+    renderAlerts();
+    renderList();
+    return;
+  }
+  if (act === "notif") {
+    S.notif = el.checked;
+    save();
+    renderAlerts();
+    return;
+  }
+  if (act === "dept") {
+    let v = el.value.trim();
+    if (/^\d$/.test(v)) v = "0" + v;
+    S.dept = /^\d{2}$/.test(v) ? v : "";
+    el.value = S.dept;
+    save();
+    const e2 = enedis(S.dept);
+    setCall(document.querySelector("#enedis .call"), e2.text, e2.href);
+    return;
+  }
+  if (act === "radio") {
+    S.radios[el.dataset.k] = el.value.trim();
+    save();
+    return;
+  }
+  if (act === "contact") {
+    const c = S.contacts[parseInt(el.dataset.i, 10)];
+    if (!c) return;
+    c[el.dataset.f] = el.value.trim();
+    save();
+    const row = el.closest("li");
+    const tel = c.number.replace(/[^\d+]/g, "");
+    setCall(row && row.querySelector(".call"), "Appeler", tel ? "tel:" + tel : "");
+    return;
+  }
   const li = el.closest("li.item");
   if (!li) return;
   const id = li.dataset.id;
@@ -210,12 +276,13 @@ document.addEventListener("change", (e) => {
   if (act === "exp") st(id).expiry = el.value || "";
   save();
   renderSummary();
+  renderAlerts();
   renderList();
 });
 
 document.addEventListener("toggle", (e) => {
   const d = e.target;
-  if (d.classList && d.classList.contains("cat") && !view.search) {
+  if (d.classList && d.classList.contains("cat") && d.dataset.cat && !view.search) {
     view.closed[d.dataset.cat] = !d.open;
   }
 }, true);
@@ -273,6 +340,228 @@ if (isNative()) {
   if (printBtn) printBtn.hidden = true;
 }
 
+// ---------- Alertes de péremption ----------
+
+const fmtDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const ALERT_CHOICES = [7, 14, 30, 60, 90];
+
+function parseDay(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || "");
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+
+function daysLeft(s) {
+  const d = parseDay(s);
+  if (!d) return null;
+  const n = new Date();
+  return Math.round((d - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000);
+}
+
+// Produits dont la date est dépassée ou arrive dans le délai choisi, du plus urgent au moins urgent.
+function expiryAlerts() {
+  const out = [];
+  for (const x of visibleItems()) {
+    const s = S.items[x.it.id] || {};
+    const n = daysLeft(s.expiry);
+    if (n !== null && n <= S.alertDays) out.push({ it: x.it, date: s.expiry, n });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+
+function whenText(n) {
+  if (n < 0) return `périmé depuis ${plural(-n, "jour", "jours")}`;
+  if (n === 0) return "périme aujourd'hui";
+  if (n === 1) return "périme demain";
+  return `périme dans ${n} jours`;
+}
+
+function renderAlerts() {
+  const alerts = expiryAlerts();
+  const dated = visibleItems().filter((x) => daysLeft((S.items[x.it.id] || {}).expiry) !== null).length;
+  const late = alerts.filter((a) => a.n < 0).length;
+  const soon = alerts.length - late;
+  let status;
+  if (!dated) {
+    status = `<p class="hint">Aucune date de péremption renseignée. Saisissez-les dans la liste (champ « Péremption ») pour être prévenu.</p>`;
+  } else if (!alerts.length) {
+    status = `<p class="okline">Rien à consommer dans les ${S.alertDays} prochains jours (${plural(dated, "date suivie", "dates suivies")}).</p>`;
+  } else {
+    const parts = [];
+    if (late) parts.push(plural(late, "produit périmé", "produits périmés"));
+    if (soon) parts.push(`${plural(soon, "produit", "produits")} à consommer dans les ${S.alertDays} jours`);
+    status = `<p class="warnline">${parts.join(" et ")}</p>
+      <ul class="alertlist">${alerts
+        .map((a) => `<li class="${a.n < 0 ? "late" : "soon"}"><span>${esc(a.it.name)}</span><em>${whenText(a.n)} (${fmtDate.format(parseDay(a.date))})</em></li>`)
+        .join("")}</ul>`;
+  }
+  const native = isNative();
+  document.getElementById("alerts").innerHTML = `
+    <h2>Alertes de péremption</h2>
+    <label class="alertrow">Me prévenir
+      <select data-act="alertDays" aria-label="Délai d'alerte">
+        ${ALERT_CHOICES.map((v) => `<option value="${v}" ${S.alertDays === v ? "selected" : ""}>${v} jours</option>`).join("")}
+      </select>
+      avant la date
+    </label>
+    ${status}
+    ${native
+      ? `<label class="inline"><input type="checkbox" data-act="notif" ${S.notif ? "checked" : ""}> Recevoir une notification sur le téléphone</label>
+         <button type="button" class="chip" data-act="testNotif">Tester la notification</button>`
+      : `<p class="hint">Dans le navigateur, l'alerte s'affiche à l'ouverture de l'application. Les notifications automatiques sont disponibles dans l'application Android (APK).</p>`}`;
+  scheduleSync();
+}
+
+// Notifications locales (APK uniquement) : une au début du délai d'alerte, une le jour de la péremption, à 9 h.
+const LN = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) || null;
+let syncTimer = null;
+
+function scheduleSync() {
+  if (!isNative()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncNotifications, 600);
+}
+
+async function ensureChannel(ln) {
+  await ln.createChannel({ id: "peremption", name: "Dates de péremption", description: "Rappels avant la péremption des produits", importance: 4, visibility: 1 });
+}
+
+function buildNotifications(now) {
+  const list = [];
+  for (const { it } of visibleItems()) {
+    const d = parseDay((S.items[it.id] || {}).expiry);
+    if (!d) continue;
+    const idx = ITEMS.indexOf(it);
+    const day = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 0, 0);
+    const before = new Date(day);
+    before.setDate(before.getDate() - S.alertDays);
+    if (before > now) {
+      list.push({ id: 100000 + idx * 2, title: "Péremption proche", body: `${it.name} : à consommer avant le ${fmtDate.format(d)} (dans ${S.alertDays} jours).`, schedule: { at: before, allowWhileIdle: true }, channelId: "peremption" });
+    }
+    if (day > now) {
+      list.push({ id: 100001 + idx * 2, title: "Produit à consommer aujourd'hui", body: `${it.name} périme aujourd'hui.`, schedule: { at: day, allowWhileIdle: true }, channelId: "peremption" });
+    }
+  }
+  return list;
+}
+
+async function syncNotifications() {
+  const ln = LN();
+  if (!isNative() || !ln) return;
+  try {
+    const pending = await ln.getPending();
+    if (pending.notifications && pending.notifications.length) {
+      await ln.cancel({ notifications: pending.notifications.map((n) => ({ id: n.id })) });
+    }
+    if (!S.notif) return;
+    const list = buildNotifications(new Date());
+    let perm = await ln.checkPermissions();
+    if (!list.length && perm.display !== "granted") return; // inutile de demander l'autorisation sans date
+    if (perm.display !== "granted") perm = await ln.requestPermissions();
+    if (perm.display !== "granted" || !list.length) return;
+    await ensureChannel(ln);
+    await ln.schedule({ notifications: list });
+  } catch (e) {}
+}
+
+async function testNotification() {
+  const ln = LN();
+  if (!ln) return;
+  try {
+    let perm = await ln.checkPermissions();
+    if (perm.display !== "granted") perm = await ln.requestPermissions();
+    if (perm.display !== "granted") {
+      alert("Les notifications sont refusées. Autorisez-les dans les réglages Android de l'application.");
+      return;
+    }
+    await ensureChannel(ln);
+    await ln.schedule({ notifications: [{ id: 1, title: "Stock blackout", body: "Test réussi : vous recevrez les alertes de péremption.", schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, channelId: "peremption" }] });
+    alert("Une notification doit apparaître dans 5 secondes.");
+  } catch (e) {
+    alert("Impossible d'envoyer la notification : " + (e && e.message ? e.message : e));
+  }
+}
+
+// ---------- Numéros d'urgence, radio et contacts ----------
+
+function enedis(dept) {
+  const d = String(dept || "").trim();
+  return /^\d{2}$/.test(d) ? { text: `09 72 67 50 ${d}`, href: `tel:09726750${d}` } : { text: "09 72 67 50 XX", href: "" };
+}
+
+function setCall(a, text, href) {
+  if (!a) return;
+  a.textContent = text;
+  if (href) {
+    a.setAttribute("href", href);
+    a.classList.remove("off");
+  } else {
+    a.removeAttribute("href");
+    a.classList.add("off");
+  }
+}
+
+function numRow(o) {
+  const call = `<a class="call${o.href ? "" : " off"}"${o.href ? ` href="${esc(o.href)}"` : ""}>${esc(o.n)}</a>`;
+  return `<li class="num"${o.id ? ` id="${o.id}"` : ""}>${call}<div><b>${esc(o.label)}</b>${o.note ? `<small>${esc(o.note)}</small>` : ""}${o.extra || ""}</div></li>`;
+}
+
+function renderUrgences() {
+  const groups = EMERGENCY.map((g) => {
+    const rows = g.items.map((i) => {
+      if (i.special === "enedis") {
+        const e = enedis(S.dept);
+        const extra = `<label class="dept">N° de votre département (2 chiffres)
+          <input type="text" inputmode="numeric" maxlength="2" data-act="dept" value="${esc(S.dept)}" placeholder="ex. 75"></label>`;
+        return numRow({ id: "enedis", n: e.text, href: e.href, label: i.label, note: i.note, extra });
+      }
+      return numRow({ n: i.n, href: i.tel ? "tel:" + i.tel : i.sms ? "sms:" + i.sms : "", label: i.label, note: i.note });
+    });
+    return `<h3>${esc(g.group)}</h3><ul class="nums">${rows.join("")}</ul>`;
+  }).join("");
+
+  const alerts = ALERT_INFO.map((a) => `<div class="info"><b>${esc(a.t)}</b><p>${esc(a.d)}</p></div>`).join("");
+
+  const radios = RADIOS.map(
+    (r) => `<label>${esc(r.name)}
+      <input type="text" inputmode="decimal" data-act="radio" data-k="${r.k}" value="${esc(S.radios[r.k] || "")}" placeholder="Fréquence FM (MHz)"></label>`
+  ).join("");
+
+  const contacts = S.contacts
+    .map((c, i) => {
+      const tel = (c.number || "").replace(/[^\d+]/g, "");
+      return `<li class="contact">
+        <input type="text" data-act="contact" data-i="${i}" data-f="label" value="${esc(c.label)}" placeholder="Nom" aria-label="Nom du contact">
+        <input type="tel" inputmode="tel" data-act="contact" data-i="${i}" data-f="number" value="${esc(c.number)}" placeholder="Numéro" aria-label="Numéro du contact">
+        <a class="call small${tel ? "" : " off"}"${tel ? ` href="tel:${esc(tel)}"` : ""}>Appeler</a>
+        <button type="button" class="del" data-act="delContact" data-i="${i}" aria-label="Supprimer le contact">×</button>
+      </li>`;
+    })
+    .join("");
+
+  document.getElementById("urgences-body").innerHTML = `
+    <p class="hint">Recopiez aussi ces numéros sur papier dans votre pochette étanche : le téléphone peut manquer de batterie ou de réseau.</p>
+    ${groups}
+    <h3>Alertes officielles</h3>${alerts}
+    <h3>Radios à écouter</h3>
+    <p class="hint">Les radios restent le moyen le plus fiable de suivre les consignes quand internet est coupé. Les fréquences changent d'une ville à l'autre : notez celles de chez vous dès maintenant, avec le poste de radio ou sur le site de la station.</p>
+    <div class="radios">${radios}
+      <div class="radio-other">
+        <input type="text" data-act="radio" data-k="otherName" value="${esc(S.radios.otherName || "")}" placeholder="Autre station" aria-label="Nom d'une autre station">
+        <input type="text" inputmode="decimal" data-act="radio" data-k="otherFreq" value="${esc(S.radios.otherFreq || "")}" placeholder="Fréquence FM (MHz)" aria-label="Fréquence de l'autre station">
+      </div>
+    </div>
+    <h3>Mes contacts importants</h3>
+    <ul class="contacts">${contacts}</ul>
+    <button type="button" class="chip" data-act="addContact">+ Ajouter un contact</button>`;
+}
+
+window.addEventListener("beforeprint", () => {
+  const d = document.getElementById("urgences");
+  if (d) d.open = true;
+});
+
+renderUrgences();
 renderAll();
 
 // Hors APK, le service worker permet d'utiliser l'application sans connexion.

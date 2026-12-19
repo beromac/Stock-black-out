@@ -7,6 +7,8 @@ Elle existe en deux versions : un **fichier APK** compilé automatiquement par G
 - Cases à cocher, prix modifiables, dates de péremption, budget estimé et reste à acheter.
 - Liste complète en 12 catégories : eau, vivres, cuisson, hygiène, **éclairage et énergie** (lampes, piles, radio, batteries), **chaleur et sécurité** (couvertures, détecteur de monoxyde de carbone, extincteur), **communication et outils**, **trousse de secours** (contenu détaillé) et chiens.
 - Conseils de sécurité affichés dans les catégories « Chaleur et sécurité » et « Trousse de secours ».
+- **Alertes de péremption** : bandeau en haut de l'application et notifications sur le téléphone (APK).
+- **Numéros d'urgence et radio** : bouton rouge « Urgences », numéros cliquables, fréquences radio et contacts personnels à compléter.
 - Fonctionne **hors connexion** après la première ouverture, et vos données restent sur votre téléphone.
 - Export CSV et impression.
 
@@ -26,6 +28,30 @@ Notes :
 - Si le dépôt est privé, les Releases ne sont visibles que de vous : connectez-vous à GitHub sur le téléphone pour télécharger l'APK.
 - Si la compilation échoue, ouvrez l'exécution dans l'onglet Actions et copiez le message d'erreur de l'étape en rouge.
 - Dans l'APK, le bouton d'export devient « Partager la liste » (texte) et l'impression est masquée.
+- L'APK demande l'autorisation d'afficher des notifications (alertes de péremption). Le workflow ajoute les autorisations nécessaires à l'application Android.
+
+## Alertes de péremption
+
+- Saisissez la date dans le champ « Péremption » de chaque article. Elle devient orange quand le délai d'alerte est atteint, rouge quand elle est dépassée.
+- Le délai d'alerte se règle dans la carte « Alertes de péremption » : 7, 14, 30, 60 ou 90 jours avant la date.
+- Cette carte liste les produits périmés ou à consommer bientôt, du plus urgent au moins urgent.
+- **Dans l'APK**, l'application envoie aussi deux notifications par produit, à 9 h : au début du délai d'alerte et le jour de la péremption. Au premier ajout d'une date, Android demande l'autorisation d'afficher des notifications : acceptez. Le bouton « Tester la notification » permet de vérifier que tout fonctionne.
+- Si les notifications n'arrivent pas, vérifiez dans les réglages Android (Applications → Stock blackout) que les notifications sont autorisées et que l'économie de batterie n'est pas « restreinte » pour l'application.
+- Dans le navigateur (version web), il n'y a pas de notification : l'alerte s'affiche à l'ouverture de l'application.
+
+## Numéros d'urgence et radio
+
+Le bouton rouge **Urgences** (en haut à droite) ouvre la section dédiée :
+
+- **Urgences vitales** : 112, 15 (SAMU), 18 (pompiers), 17 (police, gendarmerie), 114 (urgences par SMS pour sourds et malentendants).
+- **Panne et logement** : urgence gaz GRDF (0 800 47 33 33) et dépannage électricité Enedis (09 72 67 50 suivi de votre numéro de département, à saisir une fois).
+- **Autres numéros** : 196 (secours en mer), 119 (enfance en danger), 3114 (prévention du suicide), 3919 (violences faites aux femmes).
+- **Alertes officielles** : signal de la sirène (3 cycles d'un son montant et descendant, fin d'alerte par un son continu de 30 secondes), FR-Alert et Ecowatt.
+- **Radios à écouter** : France Inter, franceinfo et ICI (radio locale). Les fréquences dépendent de votre ville et ne sont donc pas pré-remplies : notez les vôtres dans l'application.
+- **Mes contacts importants** : médecin, pharmacie, vétérinaire, proche, voisin, mairie, centre antipoison de votre région. Les numéros sont à saisir, avec un bouton pour appeler. Vous pouvez en ajouter ou en supprimer.
+
+Les numéros ont été vérifiés en décembre 2026 sur service-public.gouv.fr, le site d'EDF (Enedis et GRDF), interieur.gouv.fr et info.gouv.fr. Vérifiez-les de temps en temps : ils peuvent changer.
+Les numéros intégrés sont ceux de la France. Le 112 fonctionne dans toute l'Union européenne.
 
 ## Version web installable (PWA, facultatif)
 
@@ -53,7 +79,7 @@ Les quantités de référence sont celles de 5 adultes pendant 30 jours (environ
 ## Modifier les données
 
 Les articles, quantités, prix et règles sont dans `data.js`. Le calcul est dans `logic.js`. L'interface est dans `app.js`, `index.html` et `style.css`.
-Après une modification, incrémentez `CACHE` dans `sw.js` (par exemple `stock-blackout-v3`) pour que les téléphones reprennent la nouvelle version.
+Après une modification, incrémentez `CACHE` dans `sw.js` (par exemple `stock-blackout-v4`) pour que les téléphones reprennent la nouvelle version.
 
 ## Test en local
 
