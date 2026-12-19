@@ -8,6 +8,7 @@ Elle existe en deux versions : un **fichier APK** compilé automatiquement par G
 - Liste complète en 12 catégories : eau, vivres, cuisson, hygiène, **éclairage et énergie** (lampes, piles, radio, batteries), **chaleur et sécurité** (couvertures, détecteur de monoxyde de carbone, extincteur), **communication et outils**, **trousse de secours** (contenu détaillé) et chiens.
 - Conseils de sécurité affichés dans les catégories « Chaleur et sécurité » et « Trousse de secours ».
 - **Alertes de péremption** : bandeau en haut de l'application et notifications sur le téléphone (APK).
+- **Partage entre téléphones** : export et import manuels par code ou fichier, sans serveur ni compte.
 - **Numéros d'urgence et radio** : bouton rouge « Urgences », numéros cliquables, fréquences radio et contacts personnels à compléter.
 - Fonctionne **hors connexion** après la première ouverture, et vos données restent sur votre téléphone.
 - Export CSV et impression.
@@ -53,6 +54,18 @@ Le bouton rouge **Urgences** (en haut à droite) ouvre la section dédiée :
 Les numéros ont été vérifiés en décembre 2026 sur service-public.gouv.fr, le site d'EDF (Enedis et GRDF), interieur.gouv.fr et info.gouv.fr. Vérifiez-les de temps en temps : ils peuvent changer.
 Les numéros intégrés sont ceux de la France. Le 112 fonctionne dans toute l'Union européenne.
 
+## Partager la liste entre plusieurs téléphones
+
+Il n'y a ni serveur ni compte : la liste se transmet à la main, par un code ou un fichier. La carte « Partager entre téléphones » (en bas de la page) sert à cela.
+
+1. **Sur le téléphone qui a la liste à jour** : touchez « Copier le code » ou « Envoyer le code » (messagerie, mail, note…). Dans le navigateur, « Télécharger un fichier » crée un fichier de sauvegarde.
+2. **Sur l'autre téléphone** : collez le code (le texte autour du code est ignoré) ou choisissez le fichier, puis :
+   - **Fusionner avec ma liste** : réunit les cases cochées des deux téléphones, garde vos prix, garde la date de péremption la plus proche, ajoute les contacts et fréquences manquants. Le foyer (adultes, enfants, chiens, jours) de ce téléphone ne change pas.
+   - **Remplacer ma liste** : remplace tout (foyer, cases, prix, dates, radios, contacts) par la sauvegarde. Une confirmation est demandée.
+
+Le réglage des notifications reste propre à chaque téléphone. Le code est valable à l'instant où vous le créez : après une modification, créez-en un nouveau. Un code incomplet ou modifié est refusé avec un message clair, et seules des valeurs valides sont importées.
+Le code contient vos contacts : ne le publiez pas.
+
 ## Version web installable (PWA, facultatif)
 
 ### Installer la version web
@@ -79,7 +92,7 @@ Les quantités de référence sont celles de 5 adultes pendant 30 jours (environ
 ## Modifier les données
 
 Les articles, quantités, prix et règles sont dans `data.js`. Le calcul est dans `logic.js`. L'interface est dans `app.js`, `index.html` et `style.css`.
-Après une modification, incrémentez `CACHE` dans `sw.js` (par exemple `stock-blackout-v4`) pour que les téléphones reprennent la nouvelle version.
+Après une modification, incrémentez `CACHE` dans `sw.js` (par exemple `stock-blackout-v5`) pour que les téléphones reprennent la nouvelle version.
 
 ## Test en local
 

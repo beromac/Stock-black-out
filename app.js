@@ -194,6 +194,16 @@ document.addEventListener("click", (e) => {
     d.scrollIntoView({ behavior: "smooth", block: "start" });
   } else if (act === "testNotif") {
     testNotification();
+  } else if (act === "shareCopy") {
+    shareCopy();
+  } else if (act === "shareSend") {
+    shareSend();
+  } else if (act === "shareFile") {
+    shareFile();
+  } else if (act === "importReplace") {
+    importCode("replace");
+  } else if (act === "importMerge") {
+    importCode("merge");
   } else if (act === "addContact") {
     S.contacts.push({ label: "", number: "" });
     save();
@@ -225,6 +235,19 @@ document.addEventListener("change", (e) => {
     S[k] = k === "cf" ? parseFloat(el.value) : el.value;
     save();
     renderAll();
+    return;
+  }
+  if (act === "importFile") {
+    const f = el.files && el.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      document.getElementById("share-in").value = String(reader.result || "");
+      setShareMsg(`Fichier « ${f.name} » chargé. Choisissez maintenant « Remplacer » ou « Fusionner ».`);
+    };
+    reader.onerror = () => setShareMsg("Impossible de lire ce fichier.", true);
+    reader.readAsText(f);
+    el.value = "";
     return;
   }
   if (act === "alertDays") {
@@ -338,6 +361,8 @@ if (isNative()) {
   const printBtn = document.querySelector('[data-act="print"]');
   if (csvBtn) csvBtn.textContent = "Partager la liste";
   if (printBtn) printBtn.hidden = true;
+  const fileBtn = document.getElementById("share-file-btn");
+  if (fileBtn) fileBtn.hidden = true; // pas de téléchargement dans l'APK : on envoie le code
 }
 
 // ---------- Alertes de péremption ----------
@@ -554,6 +579,152 @@ function renderUrgences() {
     <h3>Mes contacts importants</h3>
     <ul class="contacts">${contacts}</ul>
     <button type="button" class="chip" data-act="addContact">+ Ajouter un contact</button>`;
+}
+
+// ---------- Partage manuel entre téléphones (export / import) ----------
+
+function bytesToB64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function pipeBytes(stream, bytes) {
+  const w = stream.writable.getWriter();
+  // Les erreurs d'un code corrompu remontent par la lecture ci-dessous : on évite qu'elles soient aussi signalées ici.
+  w.write(bytes).catch(() => {});
+  w.close().catch(() => {});
+  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+}
+
+// Code compressé (SB2) quand le navigateur sait le faire, sinon code simple (SB1). Se termine par :FIN pour détecter un code coupé.
+async function makeCode() {
+  const json = JSON.stringify(snapshot(S));
+  const raw = new TextEncoder().encode(json);
+  if (typeof CompressionStream !== "undefined") {
+    try {
+      return "SB2:" + bytesToB64(await pipeBytes(new CompressionStream("gzip"), raw)) + ":FIN";
+    } catch (e) {}
+  }
+  return "SB1:" + bytesToB64(raw) + ":FIN";
+}
+
+async function parseCode(text) {
+  const t = String(text || "").trim();
+  if (!t) throw new Error("Collez d'abord un code ou chargez un fichier.");
+  const userErr = (msg) => Object.assign(new Error(msg), { user: true });
+  const m = /SB([12]):([A-Za-z0-9+/=\s]+?):FIN/.exec(t) || /^SB([12]):([A-Za-z0-9+/=\s]+)$/.exec(t);
+  let raw;
+  try {
+    let json;
+    if (m) {
+      const bytes = b64ToBytes(m[2].replace(/\s+/g, ""));
+      if (m[1] === "2") {
+        if (typeof DecompressionStream === "undefined") throw userErr("Ce téléphone ne sait pas lire ce code compressé. Mettez à jour le navigateur ou l'application.");
+        json = new TextDecoder().decode(await pipeBytes(new DecompressionStream("gzip"), bytes));
+      } else {
+        json = new TextDecoder().decode(bytes);
+      }
+    } else if (t.startsWith("{")) {
+      json = t;
+    } else {
+      throw userErr("Code non reconnu : il doit commencer par SB2: (ou SB1:) et finir par :FIN.");
+    }
+    raw = JSON.parse(json);
+  } catch (e) {
+    if (e && e.user) throw e;
+    throw userErr("Code illisible ou incomplet : recopiez-le en entier, sans rien ajouter.");
+  }
+  return cleanSnapshot(raw, ITEMS.map((i) => i.id));
+}
+
+function setShareMsg(text, isError) {
+  const el = document.getElementById("share-msg");
+  el.textContent = text;
+  el.classList.toggle("err", !!isError);
+}
+
+async function shareCopy() {
+  try {
+    const code = await makeCode();
+    const out = document.getElementById("share-out");
+    out.value = code;
+    try {
+      await navigator.clipboard.writeText(code);
+      setShareMsg(`Code copié (${code.length} caractères). Collez-le dans un message, un mail ou une note, puis envoyez-le à l'autre téléphone.`);
+    } catch (e) {
+      out.focus();
+      out.select();
+      setShareMsg("Code créé. Appuyez longuement dans la zone ci-dessus pour le copier.");
+    }
+  } catch (e) {
+    setShareMsg("Impossible de créer le code : " + e.message, true);
+  }
+}
+
+async function shareSend() {
+  try {
+    const code = await makeCode();
+    document.getElementById("share-out").value = code;
+    const text = "Stock blackout : sauvegarde du foyer. Sur l'autre téléphone, ouvrez « Partager entre téléphones » et collez ce code.\n\n" + code;
+    const nativeShare = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+    if (isNative() && nativeShare) await nativeShare.share({ title: "Stock blackout", text, dialogTitle: "Envoyer le code" });
+    else if (navigator.share) await navigator.share({ title: "Stock blackout", text });
+    else return shareCopy();
+    setShareMsg("Code envoyé.");
+  } catch (e) {
+    if (e && e.name === "AbortError") return;
+    setShareMsg("Envoi impossible. Utilisez « Copier le code ».", true);
+  }
+}
+
+function shareFile() {
+  const json = JSON.stringify(snapshot(S), null, 1);
+  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `stock-blackout-sauvegarde-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  setShareMsg("Fichier téléchargé. Envoyez-le à l'autre téléphone, qui pourra le charger avec « Choisir un fichier ».");
+}
+
+async function importCode(mode) {
+  let c;
+  try {
+    c = await parseCode(document.getElementById("share-in").value);
+  } catch (e) {
+    setShareMsg(e.message, true);
+    return;
+  }
+  const when = c.at ? ` du ${fmtDate.format(new Date(c.at))}` : "";
+  if (mode === "replace") {
+    if (!confirm(`Remplacer toutes les données de ce téléphone (foyer, cases cochées, prix, dates, radios, contacts) par la sauvegarde${when} ?`)) return;
+    const keep = S.notif;
+    Object.assign(S, c, { contacts: c.contacts === null ? S.contacts : c.contacts, notif: keep });
+    delete S.at;
+    setShareMsg(`Sauvegarde${when} importée : les données de ce téléphone ont été remplacées.`);
+  } else {
+    const m = mergeSnapshot(S, c);
+    S.items = m.items;
+    S.contacts = m.contacts;
+    S.radios = m.radios;
+    S.dept = m.dept;
+    setShareMsg(`Sauvegarde${when} fusionnée : cases cochées réunies, prix de ce téléphone conservés, péremption la plus proche gardée, contacts réunis.`);
+  }
+  save();
+  document.getElementById("share-in").value = "";
+  renderUrgences();
+  renderAll();
 }
 
 window.addEventListener("beforeprint", () => {

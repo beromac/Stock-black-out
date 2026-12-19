@@ -42,6 +42,33 @@
 
     <section id="list" aria-label="Liste du stock"></section>
 
+    <details class="cat" id="partage">
+      <summary><span>Partager entre téléphones</span><em>export / import</em></summary>
+      <div class="sharebody">
+        <p class="hint">Sans serveur ni compte : vous créez un code (ou un fichier) sur un téléphone, vous l'envoyez par message, puis vous l'importez sur l'autre.</p>
+
+        <h3>1. Sur le téléphone qui a la liste à jour</h3>
+        <div class="sharerow">
+          <button type="button" data-act="shareCopy">Copier le code</button>
+          <button type="button" data-act="shareSend">Envoyer le code</button>
+          <button type="button" data-act="shareFile" id="share-file-btn">Télécharger un fichier</button>
+        </div>
+        <textarea id="share-out" readonly rows="3" placeholder="Le code apparaît ici" aria-label="Code à envoyer"></textarea>
+
+        <h3>2. Sur l'autre téléphone</h3>
+        <textarea id="share-in" rows="3" placeholder="Collez ici le code reçu" aria-label="Code reçu" autocomplete="off" spellcheck="false"></textarea>
+        <label class="filepick">Ou choisir un fichier de sauvegarde
+          <input type="file" accept=".json,.txt,application/json,text/plain" data-act="importFile">
+        </label>
+        <div class="sharerow">
+          <button type="button" data-act="importMerge">Fusionner avec ma liste</button>
+          <button type="button" class="danger" data-act="importReplace">Remplacer ma liste</button>
+        </div>
+        <p class="hint"><b>Fusionner</b> : réunit les cases cochées, garde vos prix, garde la péremption la plus proche et ajoute les contacts manquants. <b>Remplacer</b> : efface les données de ce téléphone au profit de celles du code.</p>
+        <p id="share-msg" class="hint" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+
     <section class="actions" aria-label="Actions">
       <button type="button" data-act="csv">Exporter en CSV</button>
       <button type="button" data-act="print">Imprimer</button>
