@@ -1,0 +1,17 @@
+{
+  "name": "Stock blackout",
+  "short_name": "Blackout",
+  "description": "Liste de vivres et de matériel pour tenir sans électricité, adaptée aux adultes, enfants et chiens.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1f5f3a",
+  "theme_color": "#1f5f3a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
