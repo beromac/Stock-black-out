@@ -1,0 +1,35 @@
+name: Compiler l'APK Android
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Préparer l'application
+        run: |
+          mkdir -p www ~/.android
+          cp *.html *.css *.js *.png manifest.webmanifest www/
+          if [ -f signing/debug.keystore ]; then cp signing/debug.keystore ~/.android/; else cp debug.keystore ~/.android/; fi
+          npm install
+          npx cap add android
+          npx cap sync android
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          for f in android/app/src/main/res/mipmap-*/ic_launcher*.png; do cp icon-512.png "$f"; done
+      - name: Compiler
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk stock-blackout.apk
+          gh release create "apk-${{ github.run_number }}" stock-blackout.apk --title "APK ${{ github.run_number }}" --notes "Version Android"
