@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f5f3a">
+  <meta name="description" content="Liste de stock de survie en cas de blackout, calculée selon le nombre d'adultes, d'enfants et de chiens.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <title>Stock blackout</title>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1>Stock blackout</h1>
+      <p>Vivres et matériel pour tenir sans électricité</p>
+    </div>
+    <button type="button" class="sos" data-act="sos" aria-label="Aller aux numéros d'urgence">Urgences</button>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Foyer">
+      <h2>Votre foyer</h2>
+      <div id="household" class="household"></div>
+    </section>
+
+    <section class="card summary" id="summary" aria-label="Résumé"></section>
+
+    <section class="card" id="alerts" aria-label="Alertes de péremption"></section>
+
+    <details class="cat urgences" id="urgences">
+      <summary><span>Numéros d'urgence et radio</span><em>112 · 15 · 18 · 17</em></summary>
+      <div id="urgences-body"></div>
+    </details>
+
+    <details class="cat" id="lots">
+      <summary><span>Mon stock et étiquettes</span><em id="l-count"></em></summary>
+      <div class="sharebody">
+        <div class="lotform">
+          <label>Aliment<select id="l-food"></select></label>
+          <label>Conservation<select id="l-method"></select></label>
+          <label>Nom sur l'étiquette<input id="l-name" maxlength="40" placeholder="facultatif"></label>
+          <label>Contenance<input id="l-qty" maxlength="20" placeholder="ex. 2 kg"></label>
+          <label>Nombre de sacs ou bocaux<input id="l-n" type="number" min="1" max="100" value="1"></label>
+          <label>Rangement<input id="l-place" maxlength="30" placeholder="ex. cave"></label>
+          <label>Date de création<input id="l-made" type="date"></label>
+          <label>Date imprimée (commerce)<input id="l-ddm" type="date"></label>
+        </div>
+        <label><input id="l-warm" type="checkbox"> Rangé au chaud (plus de 24 °C) : durée divisée par deux</label>
+        <p><b id="l-end"></b></p>
+        <p class="hint" id="l-tip"></p>
+        <div class="sharerow"><button type="button" id="l-add">Ajouter au stock</button><button type="button" id="l-print">Imprimer les étiquettes cochées</button></div>
+        <ul id="l-list"></ul>
+        <p class="hint">Durées indicatives de qualité, non garanties. Vérifiez l'état avant de manger : sac gonflé, odeur, moisissure ou insectes, on jette.</p>
+      </div>
+    </details>
+
+    <section class="tools" aria-label="Outils">
+      <input id="search" type="search" placeholder="Rechercher un article" aria-label="Rechercher un article" autocomplete="off">
+      <button type="button" class="chip" data-act="toggleDone" aria-pressed="false">Masquer les cochés</button>
+    </section>
+
+    <section id="list" aria-label="Liste du stock"></section>
+
+    <details class="cat" id="partage">
+      <summary><span>Partager entre téléphones</span><em>export / import</em></summary>
+      <div class="sharebody">
+        <p class="hint">Sans serveur ni compte : vous créez un code (ou un fichier) sur un téléphone, vous l'envoyez par message, puis vous l'importez sur l'autre.</p>
+
+        <h3>1. Sur le téléphone qui a la liste à jour</h3>
+        <div class="sharerow">
+          <button type="button" data-act="shareCopy">Copier le code</button>
+          <button type="button" data-act="shareSend">Envoyer le code</button>
+          <button type="button" data-act="shareFile" id="share-file-btn">Télécharger un fichier</button>
+        </div>
+        <textarea id="share-out" readonly rows="3" placeholder="Le code apparaît ici" aria-label="Code à envoyer"></textarea>
+
+        <h3>2. Sur l'autre téléphone</h3>
+        <textarea id="share-in" rows="3" placeholder="Collez ici le code reçu" aria-label="Code reçu" autocomplete="off" spellcheck="false"></textarea>
+        <label class="filepick">Ou choisir un fichier de sauvegarde
+          <input type="file" accept=".json,.txt,application/json,text/plain" data-act="importFile">
+        </label>
+        <div class="sharerow">
+          <button type="button" data-act="importMerge">Fusionner avec ma liste</button>
+          <button type="button" class="danger" data-act="importReplace">Remplacer ma liste</button>
+        </div>
+        <p class="hint"><b>Fusionner</b> : réunit les cases cochées, garde vos prix, garde la péremption la plus proche et ajoute les contacts manquants. <b>Remplacer</b> : efface les données de ce téléphone au profit de celles du code.</p>
+        <p id="share-msg" class="hint" role="status" aria-live="polite"></p>
+      </div>
+    </details>
+
+    <section class="actions" aria-label="Actions">
+      <button type="button" data-act="csv">Exporter en CSV</button>
+      <button type="button" data-act="print">Imprimer</button>
+      <button type="button" class="danger" data-act="reset">Réinitialiser les cases</button>
+    </section>
+
+    <p class="foot">Quantités indicatives pour environ 2 000 kcal par adulte et par jour, à ajuster selon vos besoins. Les prix sont des estimations modifiables. Vos données restent sur votre téléphone.</p>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+  <script src="conservation.js"></script>
+  <div id="labels"></div>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "appId": "fr.stockblackout.app",
+  "appName": "Stock blackout",
+  "webDir": "www",
+  "backgroundColor": "#1f5f3a",
+  "android": {
+    "allowMixedContent": false
+  }
+}
