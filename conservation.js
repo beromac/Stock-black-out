@@ -88,24 +88,6 @@ function renderLots() {
   }).join("") || `<li class="lot">Aucun lot. Ajoutez votre premier sac ou bocal ci-dessus.</li>`;
 }
 
-async function printLabels() {
-  const ids = [...document.querySelectorAll(".l-sel:checked")].map((e) => e.value);
-  const html = S.lots.filter((l) => ids.includes(l.id)).flatMap((l) =>
-    Array(l.count).fill(`<div class="label"><b>${esc(l.name)}</b><span>${esc(l.qty)}</span><span>${esc(METHODS[l.method] || "")}</span><span>Créé le ${frDate(l.made)}</span><strong>Fin : ${frDate(l.end)}</strong></div>`));
-  if (!html.length) return alert("Cochez au moins un lot.");
-  $("labels").innerHTML = html.join("");
-  document.body.classList.add("print-labels");
-  if (!isNative()) return window.print();
-  // Dans l'APK, window.print() ne fait rien : on ouvre l'impression Android avec le plugin.
-  const printer = window.Capacitor.Plugins.PrintWebview;
-  try {
-    if (!printer) throw new Error();
-    await printer.print();
-  } catch (e) {
-    alert("Impression impossible : installez la nouvelle version de l'APK.");
-  }
-}
-window.addEventListener("afterprint", () => { if (!isNative()) document.body.classList.remove("print-labels"); });
 
 $("l-food").innerHTML = opts(Object.keys(FOODS).map((k) => [k, k]));
 $("l-made").value = iso(new Date());
@@ -121,7 +103,7 @@ $("l-add").addEventListener("click", () => {
     name: $("l-name").value.trim() || $("l-food").value,
     qty: $("l-qty").value.trim(), place: $("l-place").value.trim(),
     count: Math.max(1, Math.min(100, parseInt($("l-n").value, 10) || 1)),
-    method: $("l-method").value, made: $("l-made").value, end,
+    food: $("l-food").value, method: $("l-method").value, made: $("l-made").value, end,
   });
   save();
   $("l-name").value = $("l-ddm").value = "";
@@ -136,7 +118,6 @@ $("l-list").addEventListener("click", (e) => {
     renderLots();
   }
 });
-$("l-print").addEventListener("click", printLabels);
 renderLots();
 // Rafraîchit la liste après un import.
 $("partage").addEventListener("click", () => setTimeout(renderLots, 500));

@@ -100,7 +100,7 @@ function cleanSnapshot(raw, ids) {
     const day = /^\d{4}-\d{2}-\d{2}$/;
     out.lots = raw.lots.slice(0, 2000).filter((l) => l && day.test(l.made) && day.test(l.end)).map((l) => ({
       id: str(l.id, 20), name: str(l.name, 40), qty: str(l.qty, 20), place: str(l.place, 30),
-      count: num(l.count, 1, 100, 1), method: str(l.method, 10), made: l.made, end: l.end,
+      count: num(l.count, 1, 100, 1), method: str(l.method, 10), food: str(l.food, 60), made: l.made, end: l.end,
     }));
   }
   return out;

@@ -221,10 +221,6 @@ label.inline input { width: 22px; height: 22px; accent-color: var(--accent); }
 .lot small { display: block; color: var(--muted); }
 #labels { display: none; }
 @media print {
-  body.print-labels > :not(#labels) { display: none !important; }
-  body.print-labels #labels { display: grid; grid-template-columns: repeat(2, 90mm); gap: 4mm; }
-  .label { display: flex; flex-direction: column; height: 50mm; padding: 4mm; border: 1px dashed #000; break-inside: avoid; color: #000; font-size: 10pt; overflow: hidden; }
-  .label b { font-size: 15pt; } .label strong { font-size: 14pt; margin-top: auto; }
 }
 
 /* Onglets */
@@ -237,3 +233,15 @@ body[data-tab] { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 body[data-tab] .card, body[data-tab] details.cat { border-left: 6px solid var(--tab); }
 body[data-tab] details.cat > summary { min-height: 52px; background: color-mix(in srgb, var(--tab) 14%, transparent); }
 @media print { .tabs { display: none; } main .off:not(.household):not(.tools):not(.actions):not(.foot):not(#partage) { display: block !important; } main .cat[data-cat] { display: block !important; } }
+
+@media print {
+  body.print-labels { margin: 0 !important; padding: 0 !important; max-width: none !important; background: #fff !important; }
+  body.print-labels > :not(#labels) { display: none !important; }
+  body.print-labels #labels { display: block; }
+  .sheet { position: relative; width: 210mm; height: 296mm; overflow: hidden; break-after: page; }
+  .sheet:last-child { break-after: auto; }
+  .label { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 5mm 2mm 1mm; overflow: hidden; color: #000; line-height: 1.15; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .label em { position: absolute; top: 1.5mm; right: 2mm; padding: .5mm 2mm; border-radius: 2mm; background: var(--c); color: #fff; font: 700 .75em system-ui, sans-serif; }
+  .label i { font-style: normal; font-size: 1.8em; }
+  .label b { font-size: 1.35em; } .label strong { font-size: 1.2em; color: var(--c); }
+}
