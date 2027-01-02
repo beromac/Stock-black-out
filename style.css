@@ -267,7 +267,6 @@ body[data-tab] details.cat > summary { min-height: 52px; background: color-mix(i
 
 .lotbtn select { font: inherit; max-width: 11rem; color: var(--text); background: var(--card); }
 #l-place[hidden] { display: none; }
-#state { padding: 12px; }
-#state ul { list-style: none; padding: 0; }
-#state li { margin: 8px 0; }
-#state progress { display: block; width: 100%; accent-color: #b45309; }
+details.cat > summary { flex-wrap: wrap; }
+.catbar, .have progress { display: block; width: 100%; height: 10px; accent-color: #15803d; }
+.catbar { flex-basis: 100%; }

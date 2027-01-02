@@ -1,6 +1,8 @@
 "use strict";
 // Mes lots : péremption automatique et étiquettes. Durées en mois, prudentes, à 15-21 °C, au sec et à l'abri de la lumière.
 const METHODS = {
+  recipient: "Bidon rempli au robinet",
+  sans: "Rangement sans péremption",
   mylarO2: "Sac mylar + anti-oxygène",
   mylar: "Sac mylar seul",
   vide: "Bocal sous vide (sec)",
@@ -11,6 +13,9 @@ const METHODS = {
 };
 const dry = (o2, my, vide, paq) => ({ mylarO2: o2, mylar: my, vide, paquet: paq });
 const FOODS = {
+  "Eau": { recipient: 6, paquet: 24 },
+  "Autre produit du commerce": { paquet: 12 },
+  "Matériel (sans péremption)": { sans: 0 },
   "Riz blanc": dry(240, 60, 60, 24),
   "Riz complet": dry(12, 6, 12, 6),
   "Pâtes": dry(240, 60, 60, 36),
@@ -32,7 +37,7 @@ const FOODS = {
 };
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const frDate = (s) => s.split("-").reverse().join("/");
+const frDate = (s) => (s.startsWith("9999") ? "sans limite" : s.split("-").reverse().join("/"));
 
 function endDate(made, months, warm) {
   const [y, m, d] = made.split("-").map(Number);
@@ -54,6 +59,7 @@ function computed() {
   const made = $("l-made").value;
   const method = $("l-method").value;
   if (!made) return "";
+  if (method === "sans") return "9999-12-31";
   if ($("l-ddm").value && (method === "conserve" || method === "paquet")) return $("l-ddm").value;
   return endDate(made, FOODS[$("l-food").value][method], method !== "congel" && $("l-warm").checked);
 }
@@ -62,6 +68,8 @@ function preview() {
   const method = $("l-method").value;
   const end = computed();
   const tips = {
+    recipient: "Bidon propre, prévu pour l'eau potable, bien fermé, au frais et à l'abri de la lumière. Renouvelez l'eau tous les 6 mois.",
+    sans: "Pas de date de fin pour ce matériel.",
     mylarO2: "Aliment sec uniquement (10 % d'humidité maximum), sinon risque de botulisme. Repère pour l'absorbeur : environ 100 cc par litre de sac (150 cc pour les pâtes et flocons).",
     mylar: "Aliment sec uniquement. Soudez bien et rangez à l'abri des rongeurs.",
     vide: "Aliment sec uniquement : le vide ne stérilise pas.",

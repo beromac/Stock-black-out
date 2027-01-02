@@ -1,6 +1,7 @@
 "use strict";
 // Étiquettes : logo, couleur de catégorie, et placement exact sur planche A4 (mesures en mm).
 const STYLE = {
+  "Eau": ["💧", "Eau"], "Autre produit du commerce": ["📦", "Autre"], "Matériel (sans péremption)": ["🔦", "Matériel"],
   "Riz blanc": ["🍚", "Féculents"], "Riz complet": ["🍚", "Féculents"], "Pâtes": ["🍝", "Féculents"],
   "Blé / maïs en grains": ["🌽", "Féculents"], "Flocons d'avoine": ["🥣", "Féculents"],
   "Farine blanche / semoule": ["🌾", "Féculents"], "Purée en flocons": ["🥔", "Féculents"],
@@ -10,7 +11,7 @@ const STYLE = {
   "Légumes": ["🥕", "Légumes"], "Fruits / confiture": ["🍓", "Fruits"],
   "Viande / plat cuisiné": ["🍖", "Viandes"], "Poisson": ["🐟", "Poissons"], "Pain": ["🍞", "Pain"],
 };
-const COLORS = { "Féculents": "#b45309", "Légumineuses": "#7c2d12", "Laitiers": "#1d4ed8", "Déshydratés": "#4d7c0f", "Épicerie": "#6d28d9", "Légumes": "#15803d", "Fruits": "#be185d", "Viandes": "#b91c1c", "Poissons": "#0e7490", "Pain": "#a16207", "Autre": "#374151" };
+const COLORS = { "Eau": "#0369a1", "Matériel": "#1d4ed8", "Féculents": "#b45309", "Légumineuses": "#7c2d12", "Laitiers": "#1d4ed8", "Déshydratés": "#4d7c0f", "Épicerie": "#6d28d9", "Légumes": "#15803d", "Fruits": "#be185d", "Viandes": "#b91c1c", "Poissons": "#0e7490", "Pain": "#a16207", "Autre": "#374151" };
 // [colonnes, lignes, largeur, hauteur, marge haute, marge gauche, écart horizontal, écart vertical]
 const SHEETS = {
   "8 par page, 99,1 × 67,7 (type L7165)": [2, 4, 99.1, 67.7, 13.1, 4.65, 2.5, 0],

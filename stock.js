@@ -7,8 +7,11 @@ const LINK = {
   "Café / thé": "Café", "Légumes / fruits déshydratés (cassants)": "Fruits secs", "Légumes": "Légumes (",
   "Fruits / confiture": "Fruits au sirop", "Viande / plat cuisiné": "Viande", "Poisson": "Poisson", "Pain": "Pain de mie",
 };
-const foodItems = () => visibleItems().filter((x) => (LOOK[x.it.cat] || [])[1] === "vivres");
-const guessItem = (food) => LINK[food] && foodItems().find((x) => x.it.name === LINK[food] || x.it.name.startsWith(LINK[food]))?.it;
+const foodItems = () => visibleItems(); // tous les articles de la liste peuvent être stockés
+const typeFor = (it) => Object.keys(LINK).find((f) => it.name === LINK[f] || it.name.startsWith(LINK[f]))
+  || (it.cat === "Eau" && it.unit === "L" ? "Eau" : null)
+  || (["Éclairage et énergie", "Chaleur et sécurité", "Communication et outils", "Cuisson"].includes(it.cat) ? "Matériel (sans péremption)" : "Autre produit du commerce");
+const guessItem = (food) => food === "Eau" ? foodItems().find((x) => x.it.cat === "Eau" && x.it.unit === "L")?.it : LINK[food] && foodItems().find((x) => x.it.name === LINK[food] || x.it.name.startsWith(LINK[food]))?.it;
 
 // Article et quantité d'un lot (les anciens lots sont devinés si l'unité correspond).
 function linked(l) {
@@ -26,18 +29,22 @@ inStock = function (id) {
 };
 isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.id) >= x.q);
 
-let stockBooted = false;
 (() => {
   const unit = () => {
     const x = foodItems().find((y) => String(y.it.id) === $("l-item").value);
     return x ? x.it.unit : "";
   };
   const label = document.createElement("label");
-  label.innerHTML = `Compter dans Mes vivres<select id="l-item"></select>`;
-  $("l-method").parentElement.after(label);
+  label.innerHTML = `Article à stocker<select id="l-item"></select>`;
+  $("l-food").parentElement.before(label);
+  $("l-food").parentElement.firstChild.textContent = "Type de produit";
+  $("l-item").innerHTML = `<option value="none">Autre (hors liste)</option>` + CATS.map((c) => {
+    const list = foodItems().filter((x) => x.it.cat === c);
+    return list.length ? `<optgroup label="${esc(c)}">${opts(list.map((x) => [x.it.id, `${x.it.name} (${x.it.unit})`]))}</optgroup>` : "";
+  }).join("");
+  // Choisir un type de produit propose l'article correspondant, et inversement.
   const fill = () => {
     const it = guessItem($("l-food").value);
-    $("l-item").innerHTML = `<option value="none">Ne pas compter</option>` + opts(foodItems().map((x) => [x.it.id, `${x.it.name} (${x.it.unit})`]));
     $("l-item").value = it ? it.id : "none";
     showUnit();
   };
@@ -63,7 +70,11 @@ let stockBooted = false;
     if (v === NEW) $("l-place").focus();
   });
   $("l-food").addEventListener("change", fill);
-  $("l-item").addEventListener("change", showUnit);
+  $("l-item").addEventListener("change", () => {
+    const x = foodItems().find((y) => String(y.it.id) === $("l-item").value);
+    if (x) { $("l-food").value = typeFor(x.it); fillMethods(); }
+    showUnit();
+  });
   $("l-list").insertAdjacentHTML("beforebegin", `<div class="sharerow groupby" role="group" aria-label="Classer le stock">
     <button type="button" data-by="family">🗂️ Par famille</button><button type="button" data-by="place">📦 Par lieu</button></div>
     <div class="sharerow"><button type="button" id="l-sheets">🖨️ Imprimer le contenu de tous les bidons</button></div>`);
@@ -78,7 +89,8 @@ let stockBooted = false;
     const groups = new Map();
     [...S.lots].sort((a, b) => a.end.localeCompare(b.end)).forEach((l) => {
       const [icon, family] = STYLE[l.food] || STYLE[l.name] || ["📦", "Autre"];
-      const title = by === "family" ? family : l.place.trim() || "Lieu non précisé";
+      const item = foodItems().find((x) => String(x.it.id) === l.item);
+      const title = by === "family" ? (family === "Autre" || family === "Matériel") && item ? item.it.cat : family : l.place.trim() || "Lieu non précisé";
       const key = title.toLowerCase();
       if (!groups.has(key)) groups.set(key, { title, color: by === "family" ? COLORS[family] : "#6d28d9", rows: [] });
       const n = daysLeft(l.end);
@@ -100,7 +112,6 @@ let stockBooted = false;
     fillPlaces();
     document.querySelectorAll(".groupby button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.by === by));
     renderAll();
-    if (stockBooted) renderState();
   };
 
   $("l-list").addEventListener("click", (e) => {
@@ -155,29 +166,3 @@ async function printContent(only) {
   catch (e) { alert("Impression impossible : installez la dernière version de l'APK."); }
 }
 
-// Bilan en haut de l'onglet Vivres.
-function renderState() {
-  let box = $("state");
-  if (!box) {
-    box = document.createElement("section");
-    box.id = "state";
-    box.className = "card";
-    box.dataset.in = "vivres";
-    box.classList.toggle("off", document.body.dataset.tab !== "vivres");
-    document.querySelector(".tools").before(box);
-  }
-  const all = foodItems();
-  const done = all.filter(isDone).length;
-  const rows = all.filter((x) => inStock(x.it.id) > 0).map((x) => {
-    const have = inStock(x.it.id), left = Math.round((x.q - have) * 100) / 100;
-    return `<li><b>${esc(x.it.name)}</b> : ${nf.format(have)} sur ${nf.format(x.q)} ${esc(x.it.unit)}
-      <progress max="${x.q || 1}" value="${Math.min(have, x.q)}"></progress>
-      <small>${isDone(x) ? "✅ Objectif atteint" : `Il manque ${nf.format(left)} ${esc(x.it.unit)}`}</small></li>`;
-  }).join("");
-  box.innerHTML = `<h2>Où en sont nos vivres ?</h2><p><b>${done}</b> article(s) complet(s) sur ${all.length}</p>
-    <ul>${rows || "<li>Aucun lot du stock n'est encore compté ici.</li>"}</ul>`;
-}
-document.querySelector("#list").addEventListener("change", () => setTimeout(renderState));
-document.querySelector(".household")?.addEventListener("change", () => setTimeout(renderState));
-renderState();
-stockBooted = true;

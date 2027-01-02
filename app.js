@@ -122,9 +122,10 @@ function renderList() {
     if (!rows.length) continue;
     const all = visibleItems().filter((x) => x.it.cat === cat);
     const done = all.filter(isDone).length;
+    const pct = Math.round((100 * all.reduce((t, x) => t + (isDone(x) ? 1 : Math.min(inStock(x.it.id) / x.q, 1)), 0)) / (all.length || 1));
     const open = q ? true : !view.closed[cat];
     out.push(`<details class="cat" data-cat="${esc(cat)}" ${open ? "open" : ""}>
-      <summary><span>${esc(cat)}</span><em>${done}/${all.length}</em></summary>
+      <summary><span>${esc(cat)}</span><em>${done}/${all.length}</em><progress class="catbar" max="100" value="${pct}" aria-label="${pct} %"></progress></summary>
       ${CAT_NOTES[cat] ? `<p class="catnote">${esc(CAT_NOTES[cat])}</p>` : ""}
       <ul>${rows.map(rowHtml).join("")}</ul></details>`);
   }
@@ -140,7 +141,7 @@ function rowHtml(x) {
     <label class="chk"><input type="checkbox" data-act="chk" ${isDone(x) ? "checked" : ""} aria-label="Acheté : ${esc(it.name)}"></label>
     <div class="main">
       <div class="name">${esc(it.name)}</div>
-      ${inStock(it.id) ? `<div class="have">📦 En stock : ${nf.format(inStock(it.id))} sur ${nf.format(x.q)} ${esc(it.unit)}</div>` : ""}
+      <div class="have">📦 En stock : ${nf.format(inStock(it.id))} sur ${nf.format(x.q)} ${esc(it.unit)}<progress max="${x.q}" value="${Math.min(inStock(it.id), x.q)}"></progress></div>
       ${it.note ? `<div class="note">${esc(it.note)}</div>` : ""}
       <div class="fields">
         <label>Prix unitaire (€)
