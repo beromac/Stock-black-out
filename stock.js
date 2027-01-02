@@ -26,6 +26,7 @@ inStock = function (id) {
 };
 isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.id) >= x.q);
 
+let stockBooted = false;
 (() => {
   const unit = () => {
     const x = foodItems().find((y) => String(y.it.id) === $("l-item").value);
@@ -45,8 +46,22 @@ isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.i
   $("l-qty").insertAdjacentHTML("beforebegin", `<small id="l-unit"></small>`);
   Object.assign($("l-qty"), { type: "number", min: 0, step: "any", value: 1, placeholder: "" });
   $("l-place").placeholder = "ex. Bidon 1";
-  $("l-place").setAttribute("list", "l-places");
-  $("l-place").insertAdjacentHTML("afterend", `<datalist id="l-places"></datalist>`);
+  $("l-place").insertAdjacentHTML("beforebegin", `<select id="l-placesel" aria-label="Lieu de stockage"></select>`);
+  const NEW = "__new";
+  const places = () => [...new Set(S.lots.map((l) => l.place.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr", { numeric: true }));
+  const fillPlaces = () => {
+    const current = $("l-place").value.trim();
+    $("l-placesel").innerHTML = opts([["", "Lieu non précisé"], ...places().map((p) => [p, p]), [NEW, "➕ Nouveau lieu…"]]);
+    const known = !current || places().includes(current);
+    $("l-placesel").value = known ? current : NEW;
+    $("l-place").hidden = known;
+  };
+  $("l-placesel").addEventListener("change", () => {
+    const v = $("l-placesel").value;
+    $("l-place").hidden = v !== NEW;
+    $("l-place").value = v === NEW ? "" : v;
+    if (v === NEW) $("l-place").focus();
+  });
   $("l-food").addEventListener("change", fill);
   $("l-item").addEventListener("change", showUnit);
   $("l-list").insertAdjacentHTML("beforebegin", `<div class="sharerow groupby" role="group" aria-label="Classer le stock">
@@ -74,7 +89,7 @@ isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.i
           <small>${by === "family" ? "📦 " + esc(l.place || "Lieu non précisé") : esc(family)} · ${esc(METHODS[l.method] || "")}<br>
           Fin : <span class="${expiryClass(l.end)}">${frDate(l.end)}</span> ${state}</small></div>
         <span class="lotbtn"><button type="button" data-use="${esc(l.id)}">Utiliser 1</button>
-          <button type="button" data-move="${esc(l.id)}">Déplacer</button>
+          <select data-move="${esc(l.id)}" aria-label="Déplacer ${esc(l.name)}">${opts([["", "Déplacer vers…"], ...places().filter((p) => p !== l.place).map((p) => [p, p]), [NEW, "➕ Nouveau lieu…"]])}</select>
           <button type="button" data-del="${esc(l.id)}">Retirer</button></span></li>`);
     });
     const sorted = [...groups.values()].sort((a, b) => a.title.localeCompare(b.title, "fr", { numeric: true }));
@@ -82,25 +97,30 @@ isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.i
       `<li class="group" style="--c:${g.color}"><h3>${esc(g.title)} <em>${g.rows.length}</em></h3>${by === "place" ? `<button type="button" data-print="${esc(g.title)}">🖨️ Imprimer ce contenu</button>` : ""}<ul>${g.rows.join("")}</ul></li>`).join("")
       || `<li>Aucun lot. Ajoutez votre premier sac ou bocal ci-dessus.</li>`;
     $("l-count").textContent = `${S.lots.length} lot(s)`;
-    $("l-places").innerHTML = opts([...new Set(S.lots.map((l) => l.place).filter(Boolean))].map((p) => [p, p]));
+    fillPlaces();
     document.querySelectorAll(".groupby button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.by === by));
     renderAll();
+    if (stockBooted) renderState();
   };
 
   $("l-list").addEventListener("click", (e) => {
-    const { use, move, print } = e.target.dataset;
+    const { use, print } = e.target.dataset;
     if (print) return printContent(print);
-    const l = S.lots.find((x) => x.id === (use || move));
+    const l = S.lots.find((x) => x.id === use);
     if (!l) return;
-    if (use) {
-      if (l.count === 1 && !confirm("C'était le dernier : le retirer du stock ?")) return;
-      l.count -= 1;
-      if (!l.count) S.lots = S.lots.filter((x) => x !== l);
-    } else {
-      const place = prompt("Nouveau lieu de stockage", l.place);
-      if (place === null) return;
-      l.place = place.trim().slice(0, 30);
-    }
+    if (l.count === 1 && !confirm("C'était le dernier : le retirer du stock ?")) return;
+    l.count -= 1;
+    if (!l.count) S.lots = S.lots.filter((x) => x !== l);
+    save();
+    renderLots();
+  });
+  $("l-list").addEventListener("change", (e) => {
+    const { move } = e.target.dataset;
+    const l = S.lots.find((x) => x.id === move);
+    if (!l || !e.target.value) return;
+    let place = e.target.value;
+    if (place === NEW) place = (prompt("Nom du nouveau lieu", "") || "").trim().slice(0, 30);
+    if (place) l.place = place;
     save();
     renderLots();
   });
@@ -134,3 +154,30 @@ async function printContent(only) {
   try { await window.Capacitor.Plugins.PrintWebview.print(); }
   catch (e) { alert("Impression impossible : installez la dernière version de l'APK."); }
 }
+
+// Bilan en haut de l'onglet Vivres.
+function renderState() {
+  let box = $("state");
+  if (!box) {
+    box = document.createElement("section");
+    box.id = "state";
+    box.className = "card";
+    box.dataset.in = "vivres";
+    box.classList.toggle("off", document.body.dataset.tab !== "vivres");
+    document.querySelector(".tools").before(box);
+  }
+  const all = foodItems();
+  const done = all.filter(isDone).length;
+  const rows = all.filter((x) => inStock(x.it.id) > 0).map((x) => {
+    const have = inStock(x.it.id), left = Math.round((x.q - have) * 100) / 100;
+    return `<li><b>${esc(x.it.name)}</b> : ${nf.format(have)} sur ${nf.format(x.q)} ${esc(x.it.unit)}
+      <progress max="${x.q || 1}" value="${Math.min(have, x.q)}"></progress>
+      <small>${isDone(x) ? "✅ Objectif atteint" : `Il manque ${nf.format(left)} ${esc(x.it.unit)}`}</small></li>`;
+  }).join("");
+  box.innerHTML = `<h2>Où en sont nos vivres ?</h2><p><b>${done}</b> article(s) complet(s) sur ${all.length}</p>
+    <ul>${rows || "<li>Aucun lot du stock n'est encore compté ici.</li>"}</ul>`;
+}
+document.querySelector("#list").addEventListener("change", () => setTimeout(renderState));
+document.querySelector(".household")?.addEventListener("change", () => setTimeout(renderState));
+renderState();
+stockBooted = true;
