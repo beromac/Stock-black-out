@@ -1,4 +1,6 @@
 "use strict";
+var inStock = () => 0;
+var isDone = (x) => !!(S.items[x.it.id] || {}).checked;
 
 const KEY = "stock-survie-v1";
 const DEFAULTS = { adults: 5, children: 0, dogs: 0, dogSize: "M", days: 30, cf: 0.6, alertDays: 30, notif: true, dept: "" };
@@ -87,7 +89,7 @@ function renderSummary() {
   const vis = visibleItems();
   const total = vis.reduce((a, x) => a + lineTotal(x), 0);
   const left = vis.filter((x) => !(S.items[x.it.id] || {}).checked).reduce((a, x) => a + lineTotal(x), 0);
-  const done = vis.filter((x) => (S.items[x.it.id] || {}).checked).length;
+  const done = vis.filter(isDone).length;
   const pct = vis.length ? Math.round((done / vis.length) * 100) : 0;
   const water = vis.filter((x) => x.it.k === "eau" || x.it.k === "eau-chien").reduce((a, x) => a + x.q, 0);
   document.getElementById("summary").innerHTML = `
@@ -110,7 +112,7 @@ function renderList() {
   const q = view.search.trim().toLowerCase();
   const vis = visibleItems().filter((x) => {
     const s = S.items[x.it.id] || {};
-    if (view.hideDone && s.checked) return false;
+    if (view.hideDone && isDone(x)) return false;
     if (q && !(x.it.name + " " + x.it.cat + " " + x.it.note).toLowerCase().includes(q)) return false;
     return true;
   });
@@ -119,7 +121,7 @@ function renderList() {
     const rows = vis.filter((x) => x.it.cat === cat);
     if (!rows.length) continue;
     const all = visibleItems().filter((x) => x.it.cat === cat);
-    const done = all.filter((x) => (S.items[x.it.id] || {}).checked).length;
+    const done = all.filter(isDone).length;
     const open = q ? true : !view.closed[cat];
     out.push(`<details class="cat" data-cat="${esc(cat)}" ${open ? "open" : ""}>
       <summary><span>${esc(cat)}</span><em>${done}/${all.length}</em></summary>
@@ -134,10 +136,11 @@ function rowHtml(x) {
   const s = S.items[it.id] || {};
   const p = priceOf(it);
   const tot = lineTotal(x);
-  return `<li class="item ${s.checked ? "done" : ""}" data-id="${it.id}">
-    <label class="chk"><input type="checkbox" data-act="chk" ${s.checked ? "checked" : ""} aria-label="Acheté : ${esc(it.name)}"></label>
+  return `<li class="item ${isDone(x) ? "done" : ""}" data-id="${it.id}">
+    <label class="chk"><input type="checkbox" data-act="chk" ${isDone(x) ? "checked" : ""} aria-label="Acheté : ${esc(it.name)}"></label>
     <div class="main">
       <div class="name">${esc(it.name)}</div>
+      ${inStock(it.id) ? `<div class="have">📦 En stock : ${nf.format(inStock(it.id))} sur ${nf.format(x.q)} ${esc(it.unit)}</div>` : ""}
       ${it.note ? `<div class="note">${esc(it.note)}</div>` : ""}
       <div class="fields">
         <label>Prix unitaire (€)

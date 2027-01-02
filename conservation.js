@@ -101,7 +101,8 @@ $("l-add").addEventListener("click", () => {
   S.lots.push({
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     name: $("l-name").value.trim() || $("l-food").value,
-    qty: $("l-qty").value.trim(), place: $("l-place").value.trim(),
+    qty: `${$("l-qty").value} ${(foodItems().find((x) => String(x.it.id) === $("l-item").value)?.it.unit) || ""}`.trim(),
+    item: $("l-item").value, amount: Number($("l-qty").value) || 0, place: $("l-place").value.trim(),
     count: Math.max(1, Math.min(100, parseInt($("l-n").value, 10) || 1)),
     food: $("l-food").value, method: $("l-method").value, made: $("l-made").value, end,
   });
