@@ -13,6 +13,21 @@ const typeFor = (it) => Object.keys(LINK).find((f) => it.name === LINK[f] || it.
   || (["Éclairage et énergie", "Chaleur et sécurité", "Communication et outils", "Cuisson"].includes(it.cat) ? "Matériel (sans péremption)" : "Autre produit du commerce");
 const guessItem = (food) => food === "Eau" ? foodItems().find((x) => x.it.cat === "Eau" && x.it.unit === "L")?.it : LINK[food] && foodItems().find((x) => x.it.name === LINK[food] || x.it.name.startsWith(LINK[food]))?.it;
 
+const UNITS = { L: ["volume", 1], cl: ["volume", 0.01], kg: ["poids", 1], g: ["poids", 0.001] };
+// Quantité saisie (virgule acceptée), convertie dans l'unité de l'article.
+function quantity() {
+  const n = Number($("l-qty").value.trim().replace(",", "."));
+  if (!(n > 0)) return null;
+  const unit = $("l-unit").value;
+  const item = foodItems().find((x) => String(x.it.id) === $("l-item").value)?.it;
+  let amount = n;
+  if (item && unit !== item.unit) {
+    // Article compté en boîtes, sachets… : un contenant en grammes ou litres compte pour 1.
+    amount = UNITS[item.unit] && UNITS[unit] ? (n * UNITS[unit][1]) / UNITS[item.unit][1] : 1;
+  }
+  return { qty: `${String(n).replace(".", ",")} ${unit === "unité" ? "" : unit}`.trim(), amount };
+}
+
 // Article et quantité d'un lot (les anciens lots sont devinés si l'unité correspond).
 function linked(l) {
   if (l.item === "none") return null;
@@ -22,10 +37,10 @@ function linked(l) {
   return m && m[2] === it.unit ? { id: String(it.id), amount: Number(m[1].replace(",", ".")) || 0 } : null;
 }
 inStock = function (id) {
-  return S.lots.reduce((t, l) => {
+  return Math.round(1000 * S.lots.reduce((t, l) => {
     const k = linked(l);
     return k && String(k.id) === String(id) && daysLeft(l.end) >= 0 ? t + k.amount * l.count : t;
-  }, 0);
+  }, 0)) / 1000;
 };
 isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.id) >= x.q);
 
@@ -48,10 +63,15 @@ isDone = (x) => !!(S.items[x.it.id] || {}).checked || (x.q > 0 && inStock(x.it.i
     $("l-item").value = it ? it.id : "none";
     showUnit();
   };
-  const showUnit = () => ($("l-unit").textContent = unit() ? `en ${unit()}` : "");
+  const showUnit = () => {
+    const base = unit();
+    const list = UNITS[base] ? Object.keys(UNITS).filter((u) => UNITS[u][0] === UNITS[base][0]) : [...new Set([base || "unité", "g", "kg", "cl", "L"])];
+    $("l-unit").innerHTML = opts(list.map((u) => [u, u]));
+    $("l-unit").value = base && list.includes(base) ? base : list[0];
+  };
   $("l-qty").parentElement.firstChild.textContent = "Quantité par sac ou bocal ";
-  $("l-qty").insertAdjacentHTML("beforebegin", `<small id="l-unit"></small>`);
-  Object.assign($("l-qty"), { type: "number", min: 0, step: "any", value: 1, placeholder: "" });
+  $("l-qty").insertAdjacentHTML("afterend", `<select id="l-unit" aria-label="Unité"></select>`);
+  Object.assign($("l-qty"), { type: "text", inputMode: "decimal", value: "1", placeholder: "ex. 1,5" });
   $("l-place").placeholder = "ex. Bidon 1";
   $("l-place").insertAdjacentHTML("beforebegin", `<select id="l-placesel" aria-label="Lieu de stockage"></select>`);
   const NEW = "__new";

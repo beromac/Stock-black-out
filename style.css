@@ -270,3 +270,4 @@ body[data-tab] details.cat > summary { min-height: 52px; background: color-mix(i
 details.cat > summary { flex-wrap: wrap; }
 .catbar, .have progress { display: block; width: 100%; height: 10px; accent-color: #15803d; }
 .catbar { flex-basis: 100%; }
+#l-unit { margin-top: 4px; }
